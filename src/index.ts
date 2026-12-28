@@ -16,6 +16,9 @@ export type {
 /** Compiles the JSX in `.jsx` and `.tsx` files with the Solid compiler. */
 export function SolidPlugin({
   solidVersion,
+  include,
+  exclude,
+  requireImportSource,
   ...options
 }: SolidPluginOptions = {}): BunPlugin {
   return {
@@ -24,7 +27,15 @@ export function SolidPlugin({
       const sourceMap = followSourceMaps(build.config);
 
       build.onLoad({ filter: /\.[jt]sx$/ }, async ({ path }) => {
-        const file = { path, source: await Bun.file(path).text(), sourceMap };
+        const normalized = path.replaceAll("\\", "/");
+        if (include && normalized.search(include) === -1) return;
+        if (exclude && normalized.search(exclude) !== -1) return;
+
+        const source = await Bun.file(path).text();
+        if (requireImportSource && importSource(source) !== requireImportSource)
+          return;
+
+        const file = { path, source, sourceMap };
         const version =
           solidVersion ?? (await installedSolidVersion(dirname(path)));
         const { code, map } =
@@ -34,6 +45,8 @@ export function SolidPlugin({
 
         return {
           contents: map ? `${code}\n${sourceMapComment(map)}` : code,
+          // Not tsx or jsx: Bun adds React fast refresh to those in the dev server, if the project has
+          // it, and then changes to Solid components don't show up.
           loader: path.endsWith(".tsx") ? "ts" : "js",
         };
       });
@@ -44,6 +57,11 @@ export function SolidPlugin({
 /** Ready to use in the `plugins` of `bunfig.toml`, which can't pass options. */
 const plugin: BunPlugin = SolidPlugin();
 export default plugin;
+
+/** The value of the `@jsxImportSource` comment of a file. */
+function importSource(source: string): string | undefined {
+  return source.match(/@jsxImportSource\s+([^\s*]+)/)?.[1];
+}
 
 /**
  * Makes `Bun.build` follow the source maps of the compiled files, if it is going to generate one.

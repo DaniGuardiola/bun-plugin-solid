@@ -303,3 +303,57 @@ test("explains what to do when Solid is not installed", async () => {
     `Can't find solid-js from ${project}. Install it`,
   );
 });
+
+test("only compiles the files that match include and not exclude", async () => {
+  const project = await createProject(1, {
+    "index.ts": `
+      export * from "./app/view.jsx";
+      export * from "./app/react/view.jsx";
+      export * from "./other/view.jsx";
+    `,
+    "app/view.jsx": `export const compiled = <p>app</p>;`,
+    "app/react/view.jsx": `export const excluded = <p>react</p>;`,
+    "other/view.jsx": `export const notIncluded = <p>other</p>;`,
+  });
+  const options = { include: /\/app\//, exclude: /\/react\// };
+  const code = await build(project, "index.ts", options, {
+    external: ["react/*", "solid-js/web"],
+  });
+  expect(code).toContain("<p>app");
+  expect(code).not.toContain("<p>react");
+  expect(code).not.toContain("<p>other");
+});
+
+test("requireImportSource leaves the other files to Bun", async () => {
+  const project = await createProject(1, {
+    "index.ts": `
+      export * from "./solid.tsx";
+      export * from "./react.tsx";
+      export * from "./neither.tsx";
+    `,
+    "solid.tsx": `/** @jsxImportSource solid-js */ export const Solid = () => <p>solid</p>;`,
+    "react.tsx": `/** @jsxImportSource react */ export const React = () => <p>react</p>;`,
+    "neither.tsx": `export const Neither = () => <p>neither</p>;`,
+  });
+  const options = { requireImportSource: "solid-js" };
+  const code = await build(project, "index.ts", options, {
+    external: ["react/*", "solid-js/web"],
+  });
+  expect(code).toContain("<p>solid");
+  expect(code).toContain(`children: "react"`);
+  expect(code).toContain(`children: "neither"`);
+});
+
+test("doesn't add React fast refresh to Solid components", async () => {
+  const project = await createProject(1, {
+    "View.tsx": `export function View() { return <p>solid</p>; }`,
+  });
+  const config = {
+    development: true,
+    reactFastRefresh: true,
+    external: ["*"],
+  };
+  const code = await build(project, "View.tsx", {}, config);
+  expect(code).toContain("<p>solid");
+  expect(code).not.toContain("$RefreshReg$");
+});

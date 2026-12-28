@@ -23,7 +23,6 @@ export interface Solid1CompilerOptions {
   omitNestedClosingTags?: boolean;
   omitQuotes?: boolean;
   omitServerOnlyTemplates?: boolean;
-  requireImportSource?: string | false;
   staticMarker?: string;
   validate?: boolean;
   wrapConditionals?: boolean;
@@ -32,15 +31,28 @@ export interface Solid1CompilerOptions {
 /** The compiler options for Solid 2. */
 export type Solid2CompilerOptions = Omit<
   TransformOptions,
-  "filename" | "serverComponents" | "sourceMap" | "syntax"
+  | "filename"
+  | "requireImportSource"
+  | "serverComponents"
+  | "sourceMap"
+  | "syntax"
 >;
 
-interface Solid1Options extends Solid1CompilerOptions {
+interface FileOptions {
+  /** Only compile files whose absolute path matches. It has `/` as the separator on Windows too. */
+  include?: RegExp;
+  /** Don't compile files whose absolute path matches. */
+  exclude?: RegExp;
+  /** Only compile files with this value in a `@jsxImportSource` comment, for example `"solid-js"`. */
+  requireImportSource?: string;
+}
+
+interface Solid1Options extends FileOptions, Solid1CompilerOptions {
   /** The major version of Solid to compile for. Default: the one that is installed. */
   solidVersion?: 1;
 }
 
-interface Solid2Options extends Solid2CompilerOptions {
+interface Solid2Options extends FileOptions, Solid2CompilerOptions {
   /** The major version of Solid to compile for. Default: the one that is installed. */
   solidVersion?: 2;
 }
