@@ -1,7 +1,7 @@
 {
   "name": "bun-plugin-solid",
   "description": "A plugin to compile Solid.js with Bun.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "email": "hi@daniguardio.la",
     "name": "Dani Guardiola",
@@ -17,9 +17,9 @@
     "publish": "changeset publish"
   },
   "dependencies": {
-    "@babel/core": ">=7.0.0",
-    "@babel/preset-typescript": ">=7.0.0",
-    "babel-preset-solid": ">=1.8.0"
+    "@babel/core": "^7.27.1",
+    "@babel/preset-typescript": "^7.27.1",
+    "babel-preset-solid": "^1.8.0"
   },
   "devDependencies": {
     "@types/babel__core": ">=7.0.0",
