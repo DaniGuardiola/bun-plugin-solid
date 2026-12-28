@@ -14,7 +14,7 @@
   ],
   "scripts": {
     "prepare": "tshy",
-    "publish": "changeset publish"
+    "release": "changeset publish"
   },
   "dependencies": {
     "@babel/core": "^7.27.1",
