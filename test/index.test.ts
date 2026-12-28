@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { BuildConfig } from "bun";
-import { SolidPlugin, type SolidPluginOptions } from "../src/index.ts";
+import solid, { SolidPlugin, type SolidPluginOptions } from "../src/index.ts";
 import { createProject, openPage, run } from "./project.ts";
 
 const source = join(import.meta.dir, "../src/index.ts");
@@ -223,6 +223,33 @@ describe.each([
     await build(project, "decorated.tsx", { generate: "ssr" }, config);
     expect(await run(project, "decorated.js")).toBe("title,render Solid");
   });
+
+  test("works in bunfig.toml without options", async () => {
+    const project = await createProject(version, {
+      "bunfig.toml": `
+        [serve.static]
+        plugins = ["${source}"]
+      `,
+      "index.html": `<script type="module" src="./client.tsx"></script>`,
+      "client.tsx": `
+        import { render } from "${web}";
+        render(() => <p>Hello</p>, document.getElementById("root")!);
+      `,
+      "server.ts": `
+        import page from "./index.html";
+        const server = Bun.serve({ port: 0, development: false, routes: { "/": page } });
+        const html = await (await fetch(server.url)).text();
+        const [, script] = html.match(/src="(.+?)"/)!;
+        console.log(await (await fetch(new URL(script!, server.url))).text());
+        process.exit();
+      `,
+    });
+    const window = openPage();
+    window.eval(await run(project, "server.ts"));
+    expect(window.document.getElementById("root")!.innerHTML).toBe(
+      "<p>Hello</p>",
+    );
+  });
 });
 
 test("reports the original lines at run time with Solid 1", async () => {
@@ -269,7 +296,7 @@ test("explains what to do when Solid is not installed", async () => {
   });
   const result = await Bun.build({
     entrypoints: [join(project, "view.jsx")],
-    plugins: [SolidPlugin()],
+    plugins: [solid],
     throw: false,
   });
   expect(result.logs[0]?.message).toContain(

@@ -20,8 +20,8 @@ for solid in solid-1 solid-2; do
     npm install --no-audit --no-fund ../package.tgz
     echo 'const name: string = "Solid"; export const view = <p>{name}</p>;' > view.tsx
     bun -e "
-      import { SolidPlugin } from '$npm_package_name';
-      const { outputs } = await Bun.build({ entrypoints: ['view.tsx'], plugins: [SolidPlugin()] });
+      import solid from '$npm_package_name';
+      const { outputs } = await Bun.build({ entrypoints: ['view.tsx'], plugins: [solid] });
       if (!(await outputs[0].text()).includes('<p>')) throw new Error('The JSX was not compiled');
     "
   )

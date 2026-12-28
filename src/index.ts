@@ -41,6 +41,10 @@ export function SolidPlugin({
   };
 }
 
+/** Ready to use in the `plugins` of `bunfig.toml`, which can't pass options. */
+const plugin: BunPlugin = SolidPlugin();
+export default plugin;
+
 /**
  * Makes `Bun.build` follow the source maps of the compiled files, if it is going to generate one.
  * There is no config at run time.
