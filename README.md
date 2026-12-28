@@ -97,7 +97,7 @@ Without `--conditions browser`, Bun loads the server version of Solid, which can
 | `moduleName`          | Where the compiled code imports the renderer from. Default: `"solid-js/web"` in Solid 1, `"@solidjs/web"` in Solid 2.      |
 | `include`             | A regular expression. Only files whose absolute path matches are compiled.                                                 |
 | `exclude`             | A regular expression. Files whose absolute path matches are left to Bun, for example React components in the same project. |
-| `requireImportSource` | For example, `"solid-js"` only compiles files with a `/** @jsxImportSource solid-js */` comment.                           |
+| `requireImportSource` | For example, `"solid-js"` only compiles files with `/** @jsxImportSource solid-js */` at the top.                          |
 | `solidVersion`        | `1` or `2`. By default, it's the version of `solid-js` that the file would import.                                         |
 
 Any other option goes to the compiler: [`babel-plugin-jsx-dom-expressions`](https://github.com/ryansolid/dom-expressions/tree/main/packages/babel-plugin-jsx-dom-expressions#plugin-options) for Solid 1, or [`@solidjs/compiler`](https://www.npmjs.com/package/@solidjs/compiler) for Solid 2.

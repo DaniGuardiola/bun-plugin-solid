@@ -58,9 +58,10 @@ export function SolidPlugin({
 const plugin: BunPlugin = SolidPlugin();
 export default plugin;
 
-/** The value of the `@jsxImportSource` comment of a file. */
+/** The value of the `@jsxImportSource` comment at the top of a file, before any code. */
 function importSource(source: string): string | undefined {
-  return source.match(/@jsxImportSource\s+([^\s*]+)/)?.[1];
+  const [comments] = source.match(/^(?:\s|\/\/.*|\/\*[^]*?\*\/)*/)!;
+  return comments.match(/@jsxImportSource\s+([^\s*]+)/)?.[1];
 }
 
 /**

@@ -43,7 +43,7 @@ interface FileOptions {
   include?: RegExp;
   /** Don't compile files whose absolute path matches. */
   exclude?: RegExp;
-  /** Only compile files with this value in a `@jsxImportSource` comment, for example `"solid-js"`. */
+  /** Only compile files with this value in a `@jsxImportSource` comment at the top, for example `"solid-js"`. */
   requireImportSource?: string;
 }
 

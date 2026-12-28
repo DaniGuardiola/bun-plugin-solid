@@ -155,6 +155,18 @@ describe.each([
     expect(map.sourcesContent[map.sources.indexOf("fail.tsx")]).toBe(failing);
   });
 
+  test("keeps special characters in the paths of source maps", async () => {
+    const project = await createProject(version, {
+      "src/50%25 a:b.tsx": failing,
+    });
+    const config = { sourcemap: "linked", outdir: project } as const;
+    await build(project, "src/50%25 a:b.tsx", {}, config);
+
+    const [file] = new Bun.Glob("**/*.map").scanSync(project);
+    const map = (await Bun.file(join(project, file!)).json()) as RawSourceMap;
+    expect(map.sources).toContain("src/50%2525 a:b.tsx");
+  });
+
   test("passes the options to the compiler", async () => {
     const project = await createProject(version, {
       "view.jsx": `const view = <p><View><b /></View></p>;`,
@@ -330,10 +342,19 @@ test("requireImportSource leaves the other files to Bun", async () => {
       export * from "./solid.tsx";
       export * from "./react.tsx";
       export * from "./neither.tsx";
+      export * from "./quoted.tsx";
     `,
-    "solid.tsx": `/** @jsxImportSource solid-js */ export const Solid = () => <p>solid</p>;`,
+    "solid.tsx": `
+      // A license.
+      /**
+       * @jsxImportSource solid-js
+       */
+      export const Solid = () => <p>solid</p>;`,
     "react.tsx": `/** @jsxImportSource react */ export const React = () => <p>react</p>;`,
     "neither.tsx": `export const Neither = () => <p>neither</p>;`,
+    "quoted.tsx": `
+      export const code = "/** @jsxImportSource solid-js */";
+      export const Quoted = () => <p>quoted</p>;`,
   });
   const options = { requireImportSource: "solid-js" };
   const code = await build(project, "index.ts", options, {
@@ -342,6 +363,7 @@ test("requireImportSource leaves the other files to Bun", async () => {
   expect(code).toContain("<p>solid");
   expect(code).toContain(`children: "react"`);
   expect(code).toContain(`children: "neither"`);
+  expect(code).toContain(`children: "quoted"`);
 });
 
 test("doesn't add React fast refresh to Solid components", async () => {

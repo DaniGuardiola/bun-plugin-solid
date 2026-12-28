@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import type { ParserOptions } from "@babel/core";
 import type {
   Solid1CompilerOptions,
@@ -43,6 +44,7 @@ export async function compileSolid1(
     parserOpts: { plugins: syntax },
     plugins: [[jsxDomExpressions, { ...solid1Defaults, ...options }]],
     sourceMaps: sourceMap,
+    sourceFileName: sourceUrl(path),
     // Keeps line numbers right where Bun ignores source maps: at run time and in the dev server.
     retainLines: true,
   });
@@ -77,5 +79,21 @@ export async function compileSolid2(
   options: Solid2CompilerOptions,
 ): Promise<Compiled> {
   const { transform } = await import("@solidjs/compiler");
-  return transform(source, { ...options, filename: path, sourceMap });
+  const { code, map } = transform(source, {
+    ...options,
+    filename: path,
+    sourceMap,
+  });
+  if (!map) return { code };
+
+  const parsed = JSON.parse(map) as { sources: string[] };
+  parsed.sources = parsed.sources.map((name) =>
+    name === path ? sourceUrl(path) : name,
+  );
+  return { code, map: JSON.stringify(parsed) };
+}
+
+/** The names in a source map are URLs, so characters like `%` and `:` have to be encoded. */
+function sourceUrl(path: string): string {
+  return pathToFileURL(path).href;
 }
