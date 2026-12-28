@@ -1,20 +1,48 @@
 {
   "name": "bun-plugin-solid",
-  "description": "A plugin to compile Solid.js with Bun.",
   "version": "1.0.0",
-  "author": {
-    "email": "hi@daniguardio.la",
-    "name": "Dani Guardiola",
-    "url": "https://dio.la/"
+  "description": "A plugin to compile Solid.js with Bun.",
+  "keywords": [
+    "bun",
+    "bun-plugin",
+    "jsx",
+    "solid",
+    "solid-js",
+    "solidjs",
+    "ssr"
+  ],
+  "homepage": "https://github.com/DaniGuardiola/bun-plugin-solid#readme",
+  "bugs": "https://github.com/DaniGuardiola/bun-plugin-solid/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DaniGuardiola/bun-plugin-solid.git"
   },
   "license": "MIT",
+  "author": {
+    "name": "Dani Guardiola",
+    "email": "github.contact@alias.dio.la",
+    "url": "https://dio.la/"
+  },
   "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
+  "engines": {
+    "bun": ">=1.5.0"
+  },
   "scripts": {
-    "prepare": "tshy",
-    "publish": "changeset publish"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "check:package": "scripts/check-package.sh",
+    "prepack": "bun run build"
   },
   "dependencies": {
     "@babel/core": ">=7.0.0",
@@ -22,34 +50,12 @@
     "babel-preset-solid": ">=1.8.0"
   },
   "devDependencies": {
-    "@types/babel__core": ">=7.0.0",
-    "@changesets/cli": "^2.26.2",
-    "@typescript-eslint/eslint-plugin": "^6.10.0",
-    "@typescript-eslint/parser": "^6.10.0",
-    "bun-types": "latest",
-    "eslint": "^8.53.0",
-    "eslint-plugin-import": "^2.29.0",
-    "eslint-plugin-simple-import-sort": "^10.0.0",
-    "prettier": "^3.0.3",
-    "tshy": "^1.8.0",
-    "typescript": "^5.2.2"
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@changesets/cli": "^3.2.0",
+    "@types/babel__core": "^7.20.5",
+    "@types/bun": "^1.5.0",
+    "publint": "^0.3.25",
+    "typescript": "^7.1.2"
   },
-  "tshy": {
-    "dialects": [
-      "esm"
-    ],
-    "exports": {
-      "./package.json": "./package.json",
-      ".": "./src/index.ts"
-    }
-  },
-  "exports": {
-    "./package.json": "./package.json",
-    ".": {
-      "import": {
-        "types": "./dist/esm/index.d.ts",
-        "default": "./dist/esm/index.js"
-      }
-    }
-  }
+  "packageManager": "bun@1.5.0"
 }
