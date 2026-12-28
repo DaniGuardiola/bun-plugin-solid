@@ -12,7 +12,7 @@ publint --strict "$dir/package.tgz"
 attw "$dir/package.tgz" --profile esm-only
 
 # Compile a component from outside this repository, so only its own dependencies are there.
-for solid in solid-1; do
+for solid in solid-1 solid-2; do
   mkdir "$dir/$solid"
   cp "test/$solid/package.json" "$dir/$solid"
   (

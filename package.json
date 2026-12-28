@@ -46,8 +46,8 @@
   },
   "dependencies": {
     "@babel/core": "^7.27.1",
-    "@babel/preset-typescript": "^7.27.1",
-    "babel-preset-solid": "^1.8.0"
+    "@solidjs/compiler": "^2.0.5",
+    "babel-plugin-jsx-dom-expressions": "^0.40.14"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",
@@ -57,6 +57,15 @@
     "happy-dom": "^21.0.4",
     "publint": "^0.3.25",
     "typescript": "^7.1.2"
+  },
+  "peerDependencies": {
+    "@types/bun": "*",
+    "solid-js": "^1.9.16 || ^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/bun": {
+      "optional": true
+    }
   },
   "packageManager": "bun@1.5.0"
 }

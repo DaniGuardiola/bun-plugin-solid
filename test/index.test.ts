@@ -40,106 +40,165 @@ const preload = `
   Bun.plugin(SolidPlugin({ generate: "ssr" }));
 `;
 
-describe.each([{ version: 1, web: "solid-js/web" }] as const)(
-  "Solid $version",
-  ({ version, web }) => {
-    test("renders and updates in the browser", async () => {
-      const project = await createProject(version, {
-        "Counter.tsx": counter,
-        "client.tsx": `
+describe.each([
+  { version: 1, web: "solid-js/web" },
+  { version: 2, web: "@solidjs/web" },
+] as const)("Solid $version", ({ version, web }) => {
+  test("renders and updates in the browser", async () => {
+    const project = await createProject(version, {
+      "Counter.tsx": counter,
+      "client.tsx": `
         import { render } from "${web}";
         import { Counter } from "./Counter.tsx";
         render(() => <Counter name="Clicks" />, document.getElementById("root")!);
       `,
-      });
-      const window = openPage();
-      window.eval(await build(project, "client.tsx", {}, { format: "iife" }));
-
-      const button = window.document.querySelector("button")!;
-      expect(button.textContent).toBe("Clicks: 0");
-      expect(button.className).toBe("new");
-      button.click();
-      button.click();
-      await Bun.sleep(0);
-      expect(button.textContent).toBe("Clicks: 2!");
-      expect(button.className).toBe("used");
     });
+    const window = openPage();
+    window.eval(await build(project, "client.tsx", {}, { format: "iife" }));
 
-    test("renders on the server and hydrates in the browser", async () => {
-      const project = await createProject(version, {
-        "Counter.tsx": counter,
-        "server.tsx": `
+    const button = window.document.querySelector("button")!;
+    expect(button.textContent).toBe("Clicks: 0");
+    expect(button.className).toBe("new");
+    button.click();
+    button.click();
+    await Bun.sleep(0);
+    expect(button.textContent).toBe("Clicks: 2!");
+    expect(button.className).toBe("used");
+  });
+
+  test("renders on the server and hydrates in the browser", async () => {
+    const project = await createProject(version, {
+      "Counter.tsx": counter,
+      "server.tsx": `
         import { generateHydrationScript, renderToString } from "${web}";
         import { Counter } from "./Counter.tsx";
         const html = renderToString(() => <Counter name="Clicks" />);
         const [script] = generateHydrationScript().match(/(?<=<script.*?>).*?(?=<\\/script>)/s);
         console.log(JSON.stringify({ html, script }));
       `,
-        "client.tsx": `
+      "client.tsx": `
         import { hydrate } from "${web}";
         import { Counter } from "./Counter.tsx";
         hydrate(() => <Counter name="Clicks" />, document.getElementById("root")!);
       `,
-      });
-      const ssr = { generate: "ssr", hydratable: true } as const;
-      await build(project, "server.tsx", ssr, {
-        target: "bun",
-        outdir: project,
-      });
-      const { html, script } = JSON.parse(
-        await run(project, "server.js"),
-      ) as Record<string, string>;
-      const window = openPage(html);
-      const button = window.document.querySelector("button")!;
-      expect(button.textContent).toBe("Clicks: 0");
-
-      window.eval(script!);
-      window.eval(
-        await build(
-          project,
-          "client.tsx",
-          { hydratable: true },
-          { format: "iife" },
-        ),
-      );
-      button.click();
-      await Bun.sleep(0);
-      expect(window.document.querySelector("button")).toBe(button);
-      expect(button.textContent).toBe("Clicks: 1");
     });
+    const ssr = { generate: "ssr", hydratable: true } as const;
+    await build(project, "server.tsx", ssr, { target: "bun", outdir: project });
+    const { html, script } = JSON.parse(
+      await run(project, "server.js"),
+    ) as Record<string, string>;
+    const window = openPage(html);
+    const button = window.document.querySelector("button")!;
+    expect(button.textContent).toBe("Clicks: 0");
 
-    test("keeps import attributes", async () => {
-      const project = await createProject(version, {
-        "data.json": `{ "name": "json" }`,
-        "macro.ts": `export const shout = (text: string) => text.toUpperCase();`,
-        "server.tsx": `
+    window.eval(script!);
+    window.eval(
+      await build(
+        project,
+        "client.tsx",
+        { hydratable: true },
+        { format: "iife" },
+      ),
+    );
+    button.click();
+    await Bun.sleep(0);
+    expect(window.document.querySelector("button")).toBe(button);
+    expect(button.textContent).toBe("Clicks: 1");
+  });
+
+  test("passes the options to the compiler", async () => {
+    const project = await createProject(version, {
+      "view.jsx": `const view = <p><View><b /></View></p>;`,
+    });
+    const custom = {
+      generate: "dynamic",
+      moduleName: "my-renderer",
+      renderers: [{ name: "dom", moduleName: "my-dom", elements: ["b"] }],
+    } as const satisfies SolidPluginOptions;
+    const code = await build(project, "view.jsx", custom, { external: ["*"] });
+    expect(code).toContain(`from "my-renderer"`);
+    expect(code).toContain(`from "my-dom"`);
+  });
+
+  test("keeps import attributes", async () => {
+    const project = await createProject(version, {
+      "data.json": `{ "name": "json" }`,
+      "macro.ts": `export const shout = (text: string) => text.toUpperCase();`,
+      "server.tsx": `
         import { renderToString } from "${web}";
         import data from "./data.json" with { type: "json" };
         import text from "./data.json" with { type: "text" };
         import { shout } from "./macro.ts" with { type: "macro" };
         console.log(renderToString(() => <p>{data.name} {text.length} {shout("macro")}</p>));
       `,
-      });
-      await build(
-        project,
-        "server.tsx",
-        { generate: "ssr" },
-        { target: "bun", outdir: project },
-      );
-      expect(await run(project, "server.js")).toContain("json 18 MACRO");
     });
+    await build(
+      project,
+      "server.tsx",
+      { generate: "ssr" },
+      { target: "bun", outdir: project },
+    );
+    expect(await run(project, "server.js")).toContain("json 18 MACRO");
+  });
 
-    test("compiles at run time", async () => {
-      const project = await createProject(version, {
-        "preload.ts": preload,
-        "server.tsx": `
+  test("compiles at run time", async () => {
+    const project = await createProject(version, {
+      "preload.ts": preload,
+      "server.tsx": `
         import { renderToString } from "${web}";
         console.log(renderToString(() => <p>Hello</p>));
       `,
-      });
-      expect(
-        await run(project, "--preload", "./preload.ts", "server.tsx"),
-      ).toContain("Hello</p>");
     });
-  },
-);
+    expect(
+      await run(project, "--preload", "./preload.ts", "server.tsx"),
+    ).toContain("Hello</p>");
+  });
+
+  test("leaves TypeScript and decorators to Bun", async () => {
+    const project = await createProject(version, {
+      "decorated.tsx": `
+        const names: string[] = [];
+        function log(_: unknown, { name }: DecoratorContext) {
+          names.push(String(name));
+        }
+        class View {
+          @log accessor title = "Solid";
+          @log render() {
+            return <p />;
+          }
+        }
+        console.log(names.join(), new View().title);
+      `,
+    });
+    const config = { target: "bun", outdir: project } as const;
+    await build(project, "decorated.tsx", { generate: "ssr" }, config);
+    expect(await run(project, "decorated.js")).toBe("title,render Solid");
+  });
+});
+
+test("solidVersion overrides the installed version", async () => {
+  const project = await createProject(1, {
+    "view.jsx": `export const view = <p />;`,
+  });
+  const config = { external: ["*"] };
+  expect(await build(project, "view.jsx", {}, config)).toContain(
+    `"solid-js/web"`,
+  );
+  expect(
+    await build(project, "view.jsx", { solidVersion: 2 }, config),
+  ).toContain(`"@solidjs/web"`);
+});
+
+test("explains what to do when Solid is not installed", async () => {
+  const project = await createProject(undefined, {
+    "view.jsx": `export const view = <p />;`,
+  });
+  const result = await Bun.build({
+    entrypoints: [join(project, "view.jsx")],
+    plugins: [SolidPlugin()],
+    throw: false,
+  });
+  expect(result.logs[0]?.message).toContain(
+    `Can't find solid-js from ${project}. Install it`,
+  );
+});
