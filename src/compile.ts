@@ -38,6 +38,8 @@ export async function compileSolid1(
 
   const result = await transformAsync(source, {
     filename: path,
+    babelrc: false,
+    configFile: false,
     parserOpts: { plugins: syntax },
     plugins: [[jsxDomExpressions, { ...solid1Defaults, ...options }]],
     sourceMaps: sourceMap,

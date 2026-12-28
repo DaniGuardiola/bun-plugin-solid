@@ -235,6 +235,21 @@ test("reports the original lines at run time with Solid 1", async () => {
   );
 });
 
+test("ignores the Babel config of the project", async () => {
+  const project = await createProject(1, {
+    "package.json": `{ "babel": { "plugins": ["./missing.js"] } }`,
+    "babel.config.json": `{ "plugins": ["./missing.js"] }`,
+    "view.jsx": `export const view = <p />;`,
+  });
+  const cwd = process.cwd();
+  process.chdir(project);
+  try {
+    expect(await build(project, "view.jsx")).toContain("<p>");
+  } finally {
+    process.chdir(cwd);
+  }
+});
+
 test("solidVersion overrides the installed version", async () => {
   const project = await createProject(1, {
     "view.jsx": `export const view = <p />;`,
