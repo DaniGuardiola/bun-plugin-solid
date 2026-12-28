@@ -1,5 +1,5 @@
 import { dirname } from "node:path";
-import type { BunPlugin } from "bun";
+import type { BuildConfig, BunPlugin } from "bun";
 import { compileSolid1, compileSolid2 } from "./compile.ts";
 import type {
   Solid1CompilerOptions,
@@ -21,22 +21,38 @@ export function SolidPlugin({
   return {
     name: "bun-plugin-solid",
     setup(build) {
+      const sourceMap = followSourceMaps(build.config);
+
       build.onLoad({ filter: /\.[jt]sx$/ }, async ({ path }) => {
-        const file = { path, source: await Bun.file(path).text() };
+        const file = { path, source: await Bun.file(path).text(), sourceMap };
         const version =
           solidVersion ?? (await installedSolidVersion(dirname(path)));
-        const { code } =
+        const { code, map } =
           version === 1
             ? await compileSolid1(file, options)
             : await compileSolid2(file, options as Solid2CompilerOptions);
 
         return {
-          contents: code,
+          contents: map ? `${code}\n${sourceMapComment(map)}` : code,
           loader: path.endsWith(".tsx") ? "ts" : "js",
         };
       });
     },
   };
+}
+
+/**
+ * Makes `Bun.build` follow the source maps of the compiled files, if it is going to generate one.
+ * There is no config at run time.
+ */
+function followSourceMaps(config: BuildConfig | undefined): boolean {
+  if (!config?.sourcemap || config.sourcemap === "none") return false;
+  config.inputSourcemaps ??= true;
+  return config.inputSourcemaps;
+}
+
+function sourceMapComment(map: string): string {
+  return `//# sourceMappingURL=data:application/json;base64,${Buffer.from(map).toString("base64")}`;
 }
 
 /** The major version of Solid that the files in a directory import. */

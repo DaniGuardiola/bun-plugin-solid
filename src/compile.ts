@@ -7,10 +7,14 @@ import type {
 interface SourceFile {
   path: string;
   source: string;
+  /** Whether to generate a source map. */
+  sourceMap: boolean;
 }
 
 interface Compiled {
   code: string;
+  /** The source map, as JSON. */
+  map?: string | null;
 }
 
 // Both compilers leave the TypeScript syntax in place, for Bun to compile like in any other file.
@@ -18,7 +22,7 @@ interface Compiled {
 // module that isn't available on every platform.
 
 export async function compileSolid1(
-  { path, source }: SourceFile,
+  { path, source, sourceMap }: SourceFile,
   options: Solid1CompilerOptions,
 ): Promise<Compiled> {
   const { transformAsync } = await import("@babel/core");
@@ -36,8 +40,14 @@ export async function compileSolid1(
     filename: path,
     parserOpts: { plugins: syntax },
     plugins: [[jsxDomExpressions, { ...solid1Defaults, ...options }]],
+    sourceMaps: sourceMap,
+    // Keeps line numbers right where Bun ignores source maps: at run time and in the dev server.
+    retainLines: true,
   });
-  return { code: result!.code! };
+  return {
+    code: result!.code!,
+    map: result!.map ? JSON.stringify(result!.map) : null,
+  };
 }
 
 /** What `babel-preset-solid` sets. */
@@ -61,9 +71,9 @@ const solid1Defaults: Solid1CompilerOptions = {
 };
 
 export async function compileSolid2(
-  { path, source }: SourceFile,
+  { path, source, sourceMap }: SourceFile,
   options: Solid2CompilerOptions,
 ): Promise<Compiled> {
   const { transform } = await import("@solidjs/compiler");
-  return transform(source, { ...options, filename: path });
+  return transform(source, { ...options, filename: path, sourceMap });
 }

@@ -40,6 +40,37 @@ const preload = `
   Bun.plugin(SolidPlugin({ generate: "ssr" }));
 `;
 
+/** Prints the line of an error thrown on line 14. */
+const failing = `
+  interface Props {
+    name: string;
+  }
+
+  function View(props: Props) {
+    const greeting = (
+      <p>
+        <b>Hello</b> {props.name}
+      </p>
+    );
+    if (greeting) {
+      // TypeScript, JSX and comments all change the number of lines
+      throw new Error("Oh no");
+    }
+    return greeting;
+  }
+
+  try {
+    View({ name: "Solid" });
+  } catch (error) {
+    console.log((error as Error).stack?.match(/fail\\.\\w+:\\d+/)?.[0]);
+  }
+`;
+
+interface RawSourceMap {
+  sources: string[];
+  sourcesContent: string[];
+}
+
 describe.each([
   { version: 1, web: "solid-js/web" },
   { version: 2, web: "@solidjs/web" },
@@ -104,6 +135,24 @@ describe.each([
     await Bun.sleep(0);
     expect(window.document.querySelector("button")).toBe(button);
     expect(button.textContent).toBe("Clicks: 1");
+  });
+
+  test("reports the original lines in a build with source maps", async () => {
+    const project = await createProject(version, {
+      "fail.tsx": failing,
+    });
+    const config = {
+      target: "bun",
+      sourcemap: "linked",
+      outdir: project,
+    } as const;
+    await build(project, "fail.tsx", { generate: "ssr" }, config);
+    expect(await run(project, "fail.js")).toBe("fail.tsx:14");
+
+    const map = (await Bun.file(
+      join(project, "fail.js.map"),
+    ).json()) as RawSourceMap;
+    expect(map.sourcesContent[map.sources.indexOf("fail.tsx")]).toBe(failing);
   });
 
   test("passes the options to the compiler", async () => {
@@ -174,6 +223,16 @@ describe.each([
     await build(project, "decorated.tsx", { generate: "ssr" }, config);
     expect(await run(project, "decorated.js")).toBe("title,render Solid");
   });
+});
+
+test("reports the original lines at run time with Solid 1", async () => {
+  const project = await createProject(1, {
+    "preload.ts": preload,
+    "fail.tsx": failing,
+  });
+  expect(await run(project, "--preload", "./preload.ts", "fail.tsx")).toBe(
+    "fail.tsx:14",
+  );
 });
 
 test("solidVersion overrides the installed version", async () => {
