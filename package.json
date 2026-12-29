@@ -1,29 +1,34 @@
 {
   "name": "bun-plugin-solid",
   "description": "A plugin to compile Solid.js with Bun.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "email": "hi@daniguardio.la",
     "name": "Dani Guardiola",
     "url": "https://dio.la/"
   },
   "license": "MIT",
+  "homepage": "https://github.com/DaniGuardiola/bun-plugin-solid#readme",
+  "bugs": "https://github.com/DaniGuardiola/bun-plugin-solid/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DaniGuardiola/bun-plugin-solid.git"
+  },
   "type": "module",
   "files": [
     "dist"
   ],
   "scripts": {
-    "prepare": "tshy",
-    "publish": "changeset publish"
+    "prepare": "tshy"
   },
   "dependencies": {
-    "@babel/core": ">=7.0.0",
-    "@babel/preset-typescript": ">=7.0.0",
-    "babel-preset-solid": ">=1.8.0"
+    "@babel/core": "^7.27.1",
+    "@babel/preset-typescript": "^7.27.1",
+    "babel-preset-solid": "^1.8.0"
   },
   "devDependencies": {
     "@types/babel__core": ">=7.0.0",
-    "@changesets/cli": "^2.26.2",
+    "@changesets/cli": "^3.2.0",
     "@typescript-eslint/eslint-plugin": "^6.10.0",
     "@typescript-eslint/parser": "^6.10.0",
     "bun-types": "latest",
