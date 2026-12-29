@@ -1,6 +1,6 @@
 {
   "name": "bun-plugin-solid",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Compile Solid JSX with Bun: bundler, dev server, runtime and tests. Works with Solid 1.9 and 2.",
   "keywords": [
     "bun",
